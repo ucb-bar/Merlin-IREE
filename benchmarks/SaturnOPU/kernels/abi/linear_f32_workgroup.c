@@ -29,15 +29,16 @@ static inline float dot_rvv_f32(
 		vfloat32m4_t vb1 = __riscv_vle32_v_f32m4(w_row + k + vlmax, vlmax);
 		vacc1 = __riscv_vfmacc_vv_f32m4(vacc1, va1, vb1, vlmax);
 	}
-	for (; k < (size_t)K; k += vlmax) {
-		vlmax = __riscv_vsetvl_e32m4(K - k);
-		vfloat32m4_t va = __riscv_vle32_v_f32m4(in_row + k, vlmax);
-		vfloat32m4_t vb = __riscv_vle32_v_f32m4(w_row + k, vlmax);
-		vacc0 = __riscv_vfmacc_vv_f32m4(vacc0, va, vb, vlmax);
+	for (; k < (size_t)K; ) {
+		size_t vl = __riscv_vsetvl_e32m4(K - k);
+		vfloat32m4_t va = __riscv_vle32_v_f32m4(in_row + k, vl);
+		vfloat32m4_t vb = __riscv_vle32_v_f32m4(w_row + k, vl);
+		vacc0 = __riscv_vfmacc_vv_f32m4_tu(vacc0, va, vb, vl);
+		k += vl;
 	}
 	vfloat32m4_t vacc = __riscv_vfadd_vv_f32m4(vacc0, vacc1, vlmax);
 	vfloat32m1_t vsum = __riscv_vfredusum_vs_f32m4_f32m1(
-		vacc, __riscv_vfmv_s_f_f32m1(0.0f, 1), __riscv_vsetvlmax_e32m4());
+		vacc, __riscv_vfmv_s_f_f32m1(0.0f, 1), vlmax);
 	return __riscv_vfmv_f_s_f32m1_f32(vsum);
 }
 

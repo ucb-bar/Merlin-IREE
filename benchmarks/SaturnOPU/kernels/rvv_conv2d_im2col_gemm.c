@@ -44,7 +44,7 @@ void kernel_conv2d(const float *input, const float *weight, const float *bias,
 						__riscv_vle32_v_f32m1(&im2col_buf[row * K + k], vl);
 					vfloat32m1_t vw =
 						__riscv_vle32_v_f32m1(&weight[oc * K + k], vl);
-					vacc = __riscv_vfmacc_vv_f32m1(vacc, va, vw, vl);
+					vacc = __riscv_vfmacc_vv_f32m1_tu(vacc, va, vw, vl);
 				}
 				vfloat32m1_t vinit = __riscv_vfmv_s_f_f32m1(0.0f, 1);
 				vfloat32m1_t vsum =
