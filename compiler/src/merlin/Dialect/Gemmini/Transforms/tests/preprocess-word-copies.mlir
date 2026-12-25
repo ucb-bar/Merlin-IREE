@@ -1,0 +1,55 @@
+// RUN: iree-opt %s --split-input-file --iree-plugin=gemmini --pass-pipeline='builtin.module(func.func(gemmini-preprocess))' | FileCheck %s
+
+// CHECK-LABEL: func.func @pad_batch
+//       CHECK:   iree_tensor_ext.bitcast %{{.+}} : tensor<1x7x7x64xi8> -> tensor<1x7x7x8xi64>
+//       CHECK:   tensor.pad {{.*}} low[0, 1, 1, 0] high[1, 1, 1, 0]
+//       CHECK:   iree_tensor_ext.bitcast %{{.+}} : tensor<2x9x9x8xi64> -> tensor<2x9x9x64xi8>
+func.func @pad_batch(%a: tensor<1x7x7x64xi8>) -> tensor<2x9x9x64xi8> {
+  %z = arith.constant 0 : i8
+  %0 = tensor.pad %a low[0, 1, 1, 0] high[1, 1, 1, 0] {
+  ^bb0(%n: index, %i: index, %j: index, %k: index):
+    tensor.yield %z : i8
+  } : tensor<1x7x7x64xi8> to tensor<2x9x9x64xi8>
+  return %0 : tensor<2x9x9x64xi8>
+}
+
+// -----
+
+// CHECK-LABEL: func.func @gather
+//       CHECK:   linalg.generic {{.*}} ins(%{{.+}} : tensor<58x58x8xi64>) outs(%{{.+}} : tensor<56x56x3x3x8xi64>)
+func.func @gather(%a: tensor<58x58x64xi8>) -> tensor<56x56x3x3x64xi8> {
+  %e = tensor.empty() : tensor<56x56x3x3x64xi8>
+  %0 = linalg.generic {indexing_maps = [affine_map<(h, w, y, x, c) -> (h + y, w + x, c)>, affine_map<(h, w, y, x, c) -> (h, w, y, x, c)>], iterator_types = ["parallel", "parallel", "parallel", "parallel", "parallel"]} ins(%a : tensor<58x58x64xi8>) outs(%e : tensor<56x56x3x3x64xi8>) {
+  ^bb0(%x: i8, %o: i8):
+    linalg.yield %x : i8
+  } -> tensor<56x56x3x3x64xi8>
+  return %0 : tensor<56x56x3x3x64xi8>
+}
+
+// -----
+
+// CHECK-LABEL: func.func @pad_rgb
+//   CHECK-NOT:   iree_tensor_ext.bitcast
+func.func @pad_rgb(%a: tensor<8x8x3xi8>) -> tensor<10x10x3xi8> {
+  %z = arith.constant 0 : i8
+  %0 = tensor.pad %a low[1, 1, 0] high[1, 1, 0] {
+  ^bb0(%i: index, %j: index, %k: index):
+    tensor.yield %z : i8
+  } : tensor<8x8x3xi8> to tensor<10x10x3xi8>
+  return %0 : tensor<10x10x3xi8>
+}
+
+// -----
+
+// CHECK-LABEL: func.func @output_layer
+//       CHECK:   %[[W:.+]] = linalg.transpose {{.*}}permutation = [1, 0]
+//       CHECK:   linalg.generic {{.*}}iterator_types = ["parallel", "parallel", "reduction"]
+//   CHECK-NOT:   linalg.matmul
+func.func @output_layer(%a: tensor<16x32xf32>) -> tensor<16x512xf32> {
+  %w = arith.constant dense<1.000000e+00> : tensor<32x512xf32>
+  %z = arith.constant 0.000000e+00 : f32
+  %e = tensor.empty() : tensor<16x512xf32>
+  %f = linalg.fill ins(%z : f32) outs(%e : tensor<16x512xf32>) -> tensor<16x512xf32>
+  %0 = linalg.matmul ins(%a, %w : tensor<16x32xf32>, tensor<32x512xf32>) outs(%f : tensor<16x512xf32>) -> tensor<16x512xf32>
+  return %0 : tensor<16x512xf32>
+}

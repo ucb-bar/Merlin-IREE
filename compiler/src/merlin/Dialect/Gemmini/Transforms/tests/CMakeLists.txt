@@ -2,24 +2,44 @@ iree_lit_test_suite(
   NAME
   lit
   SRCS
+  "unsupported-tile-layout.mlir"
+  "strided-tile-addresses.mlir"
+  "bounded-output-tiles.mlir"
+  "late-epilogue-views.mlir"
+  "native-int-mm.mlir"
+  "native-conv.mlir"
+  "conv-output-row-pitch.mlir"
+  "preprocess-conv-batch-matmul.mlir"
+  "preprocess-batch-matmul.mlir"
+  "batch-matmul-loop.mlir"
+  "loop-ws-tile-cost.mlir"
+  "preprocess-pointwise-conv.mlir"
+  "preprocess-sum.mlir"
+  "int8-sum.mlir"
+  "int8-max-pool.mlir"
+  "int8-epilogue-table.mlir"
+  "preprocess-rounded-sum.mlir"
+  "preprocess-word-copies.mlir"
+  "float-matmul-tile.mlir"
   "convert-to-gemmini.mlir"
   "fp8-no-convert.mlir"
   "fuse-matmul-rescale.mlir"
+  "preprocess-pool-channels-last.mlir"
   "preprocess-pool-qdq-cancel.mlir"
+  "preprocess-conv-store.mlir"
+  "preprocess-conv-zero-point.mlir"
+  "preprocess-int8-sum-steps.mlir"
+  "preprocess-int8-table.mlir"
   "legalize-for-llvm-export.mlir"
   "lower-gemmini-to-iree.mlir"
   "lower-intr-to-mmio.mlir"
   "lower-tile-to-isa.mlir"
   "lower-tile-to-loop-ws.mlir"
+  "matmul-exact-store.mlir"
   "matmul-lower-to-isa.mlir"
   "post-global-opt-hook.mlir"
+  "translate-to-llvmir.mlir"
   TOOLS
   FileCheck
   iree-compile
   iree-opt)
-# NOTE: `translate-to-llvmir.mlir` exists alongside this list as a doc fixture.
-# It would exercise gemmini.intr.* -> llvm.riscv.* via `mlir-translate
-# --mlir-to-llvmir`, but the upstream `mlir-translate` binary doesn't have the
-# Gemmini dialect linked in, and a custom merlin-translate binary is out of
-# scope for this delivery. See
-# docs/dev_blog/2026-03-11-gemmini-workstream-log.md.
